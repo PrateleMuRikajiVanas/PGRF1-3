@@ -2,13 +2,15 @@ package controller;
 
 import graphics.mesh.*;
 import graphics.rasterizer.GraphicsLineRasterizer;
+import graphics.rasterizer.LineClipper;
 import graphics.rasterizer.WireframeMeshRenderer;
 import transforms.Camera;
+import transforms.Cubic;
 import transforms.Mat4;
-import transforms.Mat4Scale;
-import transforms.Mat4RotZ;
 import transforms.Mat4RotX;
 import transforms.Mat4RotY;
+import transforms.Mat4RotZ;
+import transforms.Mat4Scale;
 import transforms.Mat4Transl;
 import transforms.Point2D;
 import transforms.Point3D;
@@ -34,11 +36,16 @@ import static javax.swing.KeyStroke.getKeyStroke;
 
 public class Controller {
 
+    private static final String PYRAMID_OPTION = "Jehlan (1. skupina)";
+
     private final Arrow arrow;
     private final Cube testCube;
     private final Tetrahedron tetrahedron;
     private final Cylinder cylinder;
     private final Sphere sphere;
+    private final Pyramid pyramid;
+    private final Cone cone;
+    private final Torus torus;
     private final Map<String, Solid> shapes = new LinkedHashMap<>();
     private Solid activeSolid;
     private double activeScale = 1.0;
@@ -46,7 +53,9 @@ public class Controller {
     private final Toolbar toolbar;
     private final CameraController cameraController;
     private final WireframeMeshRenderer meshRenderer;
-    private final Solid coon;
+    private final Curve fergusonCurve;
+    private final Curve bezierCurve;
+    private final Curve coonsCurve;
 
     public Controller(Canvas canvas, Toolbar toolbar) {
         this.canvas = canvas;
@@ -58,31 +67,48 @@ public class Controller {
             canvas.getRaster().getHeight()
         );
 
-        this.coon = Curve.coons();
-
         this.arrow = new Arrow();
         this.testCube = new Cube();
         this.tetrahedron = new Tetrahedron();
         this.cylinder = new Cylinder();
         this.sphere = new Sphere();
-
-
-
-        toolbar.registerShapeOption("Krychle");
-        toolbar.registerShapeOption("Tetraedr");
-        toolbar.registerShapeOption("Válec");
-        toolbar.registerShapeOption("Koule");
-        for (String name : new String[]{"Krychle", "Tetraedr", "Válec", "Koule"}) {
-            toolbar.getShapeOptions().get(name).setSelected(true);
-        }
+        this.pyramid = new Pyramid();
+        this.cone = new Cone();
+        this.torus = new Torus();
 
         shapes.put("Krychle", testCube);
         shapes.put("Tetraedr", tetrahedron);
         shapes.put("Válec", cylinder);
         shapes.put("Koule", sphere);
-        activeSolid = tetrahedron;
+        shapes.put(PYRAMID_OPTION, pyramid);
+        shapes.put("Kužel (2. skupina)", cone);
+        shapes.put("Torus (3. skupina)", torus);
+        for (String name : shapes.keySet()) {
+            toolbar.registerShapeOption(name);
+            toolbar.getShapeOptions().get(name).setSelected(true);
+        }
+
+        activeSolid = pyramid;
         this.cameraController = new CameraController(canvas, this::render, 0.1, 100.0);
         resetInitialPositions();
+        Point3D apex = pyramid.getVertexBuffer().get(4);
+        Point3D base0 = pyramid.getVertexBuffer().get(0);
+        Point3D base1 = pyramid.getVertexBuffer().get(1);
+        Point3D base2 = pyramid.getVertexBuffer().get(2);
+        Point3D base3 = pyramid.getVertexBuffer().get(3);
+        this.fergusonCurve = new Curve(Cubic.FERGUSON, new Point3D[] {
+            apex,
+            base0,
+            new Point3D(0.0, -0.75, 0.12, 0.0),
+            new Point3D(0.55, 0.15, 0.12, 0.0)
+        });
+        this.bezierCurve = new Curve(Cubic.BEZIER, new Point3D[] {
+            base1,
+            new Point3D(-0.25, -0.75, 0.05),
+            new Point3D(0.55, 0.25, 0.15),
+            base3
+        });
+        this.coonsCurve = new Curve(Cubic.COONS, coonsControlPoints(base2, base0));
     }
 
     public void init() {
@@ -98,10 +124,9 @@ public class Controller {
         toolbar.getArrowCheckBox().addActionListener(_ -> render());
         toolbar.getResetButton().addActionListener(_ -> resetScene());
         toolbar.getShapesButton().addActionListener(_ -> showShapesMenu());
-        toolbar.getShapeOptions().get("Krychle").addActionListener(_ -> render());
-        toolbar.getShapeOptions().get("Tetraedr").addActionListener(_ -> render());
-        toolbar.getShapeOptions().get("Válec").addActionListener(_ -> render());
-        toolbar.getShapeOptions().get("Koule").addActionListener(_ -> render());
+        for (String name : shapes.keySet()) {
+            toolbar.getShapeOptions().get(name).addActionListener(_ -> render());
+        }
         toolbar.getProjectionCheckBox().addActionListener(_ -> {
             boolean perspective = toolbar.getProjectionCheckBox().isSelected();
             if (perspective != cameraController.isPerspective()) {
@@ -178,24 +203,21 @@ public class Controller {
         Camera camera = cameraController.getCamera();
         Mat4 projection = cameraController.getProjection();
 
-        meshRenderer.renderTransformed(coon, camera, projection, Color.WHITE.getRGB());
-
         // Draw the arrow only when its checkbox is selected.
         if (toolbar.getArrowCheckBox().isSelected()) {
             meshRenderer.renderTransformed(arrow, camera, projection, Color.white.getRGB());
         }
 
-        if (toolbar.getShapeOptions().get("Krychle").isSelected()) {
-            renderSolid(testCube, camera, projection);
+        for (Map.Entry<String, Solid> entry : shapes.entrySet()) {
+            if (toolbar.getShapeOptions().get(entry.getKey()).isSelected()) {
+                renderSolid(entry.getValue(), camera, projection);
+            }
         }
-        if (toolbar.getShapeOptions().get("Tetraedr").isSelected()) {
-            renderSolid(tetrahedron, camera, projection);
-        }
-        if (toolbar.getShapeOptions().get("Válec").isSelected()) {
-            renderSolid(cylinder, camera, projection);
-        }
-        if (toolbar.getShapeOptions().get("Koule").isSelected()) {
-            renderSolid(sphere, camera, projection);
+
+        if (toolbar.getShapeOptions().get(PYRAMID_OPTION).isSelected()) {
+            meshRenderer.renderTransformed(fergusonCurve, pyramid.getModelMatrix(), camera, projection, Color.cyan.getRGB());
+            meshRenderer.renderTransformed(bezierCurve, pyramid.getModelMatrix(), camera, projection, Color.magenta.getRGB());
+            meshRenderer.renderTransformed(coonsCurve, pyramid.getModelMatrix(), camera, projection, Color.orange.getRGB());
         }
 
         // Draw the X, Y, and Z axes only when selected; apply view and projection, but no object model transform.
@@ -261,12 +283,16 @@ public class Controller {
             Mat4 transform = solid.getModelMatrix().mul(modelViewProjection);
             VertexIndexPair[] edges = getEdges(solid);
             for (VertexIndexPair edge : edges) {
-                Point2D p1 = toScreen(solid.getVertexBuffer().get(edge.first).mul(transform));
-                Point2D p2 = toScreen(solid.getVertexBuffer().get(edge.second).mul(transform));
-                double distance = distanceToSegment(screenX, screenY, p1.getX(), p1.getY(), p2.getX(), p2.getY());
-                if (distance < bestDistance) {
-                    bestDistance = distance;
-                    selected = solid;
+                Point3D clipPoint1 = solid.getVertexBuffer().get(edge.first).mul(transform);
+                Point3D clipPoint2 = solid.getVertexBuffer().get(edge.second).mul(transform);
+                if (LineClipper.clip(clipPoint1, clipPoint2).isPresent()) {
+                    Point2D p1 = toScreen(clipPoint1);
+                    Point2D p2 = toScreen(clipPoint2);
+                    double distance = distanceToSegment(screenX, screenY, p1.getX(), p1.getY(), p2.getX(), p2.getY());
+                    if (distance < bestDistance) {
+                        bestDistance = distance;
+                        selected = solid;
+                    }
                 }
             }
         }
@@ -317,31 +343,53 @@ public class Controller {
 
     private void resetInitialPositions() {
         testCube.resetModelMatrix();
-        testCube.applyModelTransform(new Mat4Transl(-0.85, 0.75, 0.0));
+        testCube.applyModelTransform(new Mat4Transl(0.0, -1.0, 0.55));
         tetrahedron.resetModelMatrix();
-        tetrahedron.applyModelTransform(new Mat4Transl(-0.85, -0.65, 0.0));
+        tetrahedron.applyModelTransform(new Mat4Transl(0.0, -1.0, -0.55));
         cylinder.resetModelMatrix();
-        cylinder.applyModelTransform(new Mat4Transl(0.75, -0.55, 0.0));
+        cylinder.applyModelTransform(new Mat4Transl(0.0, 0.0, -0.55));
         sphere.resetModelMatrix();
-        sphere.applyModelTransform(new Mat4Transl(0.75, 0.65, 0.0));
+        sphere.applyModelTransform(new Mat4Transl(0.0, 1.0, -0.55));
+        pyramid.resetModelMatrix();
+        pyramid.applyModelTransform(new Mat4Transl(0.0, 0.0, 0.55));
+        cone.resetModelMatrix();
+        cone.applyModelTransform(new Mat4Transl(0.0, 1.0, 0.55));
+        torus.resetModelMatrix();
+        torus.applyModelTransform(new Mat4Transl(0.0, 0.0, 0.0));
         activeScale = 1.0;
     }
 
     private void resetScene() {
         toolbar.getAxesCheckBox().setSelected(false);
         toolbar.getArrowCheckBox().setSelected(true);
-        toolbar.getShapeOptions().get("Krychle").setSelected(true);
-        toolbar.getShapeOptions().get("Tetraedr").setSelected(true);
-        toolbar.getShapeOptions().get("Válec").setSelected(true);
-        toolbar.getShapeOptions().get("Koule").setSelected(true);
+        for (String name : shapes.keySet()) {
+            toolbar.getShapeOptions().get(name).setSelected(true);
+        }
         toolbar.getProjectionCheckBox().setSelected(true);
         if (!cameraController.isPerspective()) {
             cameraController.toggleProjection();
         }
         resetInitialPositions();
-        activeSolid = tetrahedron;
+        activeSolid = pyramid;
         cameraController.reset();
         render();
+    }
+
+    private static Point3D[] coonsControlPoints(Point3D start, Point3D end) {
+        return new Point3D[] {
+            new Point3D(
+                2.0 * start.getX() - end.getX(),
+                2.0 * start.getY() - end.getY(),
+                2.0 * start.getZ() - end.getZ()
+            ),
+            start,
+            end,
+            new Point3D(
+                2.0 * end.getX() - start.getX(),
+                2.0 * end.getY() - start.getY(),
+                2.0 * end.getZ() - start.getZ()
+            )
+        };
     }
 
     private record VertexIndexPair(int first, int second) {}

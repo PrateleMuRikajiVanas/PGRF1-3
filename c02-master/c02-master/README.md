@@ -4,12 +4,20 @@ Starter project for the **PGRF1** course at the Faculty of Informatics and Manag
 
 ## Requirements
 
-* Java 22 or newer
+* Java 25 or newer
 * IntelliJ IDEA or another Java IDE
 
 ## Running the project
 
 Clone or download the repository, open the project in your IDE, and run the `Main` class.
+
+## Controls
+
+* Move the camera with **W/S** (forward/backward), **A/D** (left/right), and **Shift/Ctrl** (up/down).
+* Turn the camera with **Q/E** or drag the mouse to look around.
+* Click a visible solid to select it; the active solid is highlighted in yellow.
+* Translate the active solid with the arrow and Page Up/Page Down keys, rotate it with **X/Y/Z**, and scale it with **+/-**.
+* Use the toolbar to toggle solids, axes, and perspective/orthographic projection.
 
 ## Project structure
 
