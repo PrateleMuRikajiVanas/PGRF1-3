@@ -35,6 +35,7 @@ public final class Torus extends Solid {
     private static IndexBuffer createEdges() {
         int[] edges = new int[MAJOR_SEGMENTS * MINOR_SEGMENTS * 4];
         int index = 0;
+
         for (int major = 0; major < MAJOR_SEGMENTS; major++) {
             for (int minor = 0; minor < MINOR_SEGMENTS; minor++) {
                 int current = major * MINOR_SEGMENTS + minor;

@@ -38,7 +38,7 @@ import static javax.swing.KeyStroke.getKeyStroke;
 public class Controller {
 
 
-
+    //telesa ve scene
     private final Arrow arrow;
     private final Cube testCube;
     private final Tetrahedron tetrahedron;
@@ -47,16 +47,24 @@ public class Controller {
     private final Pyramid pyramid;
     private final Cone cone;
     private final Torus torus;
+
+    //poradi vlozeni
     private final Map<String, Solid> shapes = new LinkedHashMap<>();
     private Solid activeSolid;
     private double activeScale = 1.0;
+
+
     private final Canvas canvas;
     private final Toolbar toolbar;
     private final CameraController cameraController;
     private final WireframeMeshRenderer meshRenderer;
+
+    // krivky
     private final Curve fergusonCurve;
     private final Curve bezierCurve;
     private final Curve coonsCurve;
+
+    //animace
     private final Timer animationTimer;
 
     public Controller(Canvas canvas, Toolbar toolbar) {
@@ -78,6 +86,7 @@ public class Controller {
         this.cone = new Cone();
         this.torus = new Torus();
 
+        //registrace teles do mapy, aby se dalo vybirat z menu
         shapes.put("Krychle", testCube);
         shapes.put("Tetraedr", tetrahedron);
         shapes.put("Válec", cylinder);
@@ -93,11 +102,14 @@ public class Controller {
         activeSolid = pyramid;
         this.cameraController = new CameraController(canvas, this::render, 0.1, 100.0);
         resetInitialPositions();
+
+        //vrcholy jehlanu jako ridici body pro krivky
         Point3D apex = pyramid.getVertexBuffer().get(4);
         Point3D base0 = pyramid.getVertexBuffer().get(0);
         Point3D base1 = pyramid.getVertexBuffer().get(1);
         Point3D base2 = pyramid.getVertexBuffer().get(2);
         Point3D base3 = pyramid.getVertexBuffer().get(3);
+
         this.fergusonCurve = new Curve(Cubic.FERGUSON, new Point3D[] {
             apex,
             base0,
@@ -134,6 +146,7 @@ public class Controller {
                 animationTimer.stop();
             }
         });
+
         for (String name : shapes.keySet()) {
             toolbar.getShapeOptions().get(name).addActionListener(_ -> render());
         }
@@ -188,6 +201,7 @@ public class Controller {
         canvas.addKeyListener(new KeyAdapter() {
             @Override
             public void keyPressed(KeyEvent e) {
+                //kamera ma prednost pred transformaci
                 if (cameraController.handleKeyPressed(e.getKeyCode())) {
                     render();
                     return;
@@ -203,6 +217,7 @@ public class Controller {
             public void mouseClicked(MouseEvent e) {
                 selectSolidAt(e.getX(), e.getY());
                 render();
+                // vraceni fokusu platnu
                 canvas.requestFocusInWindow();
             }
         });
@@ -224,6 +239,7 @@ public class Controller {
             }
         }
 
+        // krivky transformovany spolecne s jehlanem
         if (toolbar.getShapeOptions().get("Jehlan").isSelected()) {
             meshRenderer.renderTransformed(fergusonCurve, pyramid.getModelMatrix(), camera, projection, Color.cyan.getRGB());
             meshRenderer.renderTransformed(bezierCurve, pyramid.getModelMatrix(), camera, projection, Color.magenta.getRGB());
@@ -239,6 +255,7 @@ public class Controller {
         canvas.repaint();
     }
 
+    //animace telesa - rotace kolem osy Y
     private void animateBodies() {
         Mat4 rotation = new Mat4RotY(Math.toRadians(2.0));
         for (Map.Entry<String, Solid> entry : shapes.entrySet()) {
@@ -250,10 +267,12 @@ public class Controller {
     }
 
     private void renderSolid(Solid solid, Camera camera, Mat4 projection) {
+        //vybrane teleso zlute, ostatni bila
         int color = solid == activeSolid ? Color.yellow.getRGB() : Color.white.getRGB();
         meshRenderer.renderTransformed(solid, solid.getModelMatrix(), camera, projection, color);
     }
 
+    //aplikace transformace na vybrane teleso
     private void handleSolidTransform(KeyEvent e) {
         if (activeSolid == null) {
             return;
@@ -334,6 +353,7 @@ public class Controller {
         return edges;
     }
 
+    // prevede bod z clip space do pixelovych souradnic platna
     private Point2D toScreen(Point3D clipPoint) {
         java.util.Optional<transforms.Vec3D> dehomogenized = clipPoint.dehomog();
         if (dehomogenized.isEmpty()) {
@@ -348,6 +368,7 @@ public class Controller {
         );
     }
 
+    //pocitani euklidovske vzdalenosti bodu od usecky(vyber telesa)
     private static double distanceToSegment(double px, double py, double x1, double y1, double x2, double y2) {
         double dx = x2 - x1;
         double dy = y2 - y1;
@@ -397,6 +418,7 @@ public class Controller {
         render();
     }
 
+    //krajni ridici body pro krivku Coonsovy interpolace -> spojita s jehlanem
     private static Point3D[] coonsControlPoints(Point3D start, Point3D end) {
         return new Point3D[] {
             new Point3D(

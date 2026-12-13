@@ -40,6 +40,7 @@ public final class Sphere extends Solid {
             edgeIndices.add(north);
             edgeIndices.add(firstRing + longitude);
         }
+
         for (int latitude = 0; latitude < latitudeSegments - 2; latitude++) {
             int ringStart = firstRing + latitude * longitudeSegments;
             int nextRingStart = ringStart + longitudeSegments;
@@ -51,7 +52,9 @@ public final class Sphere extends Solid {
                 edgeIndices.add(nextRingStart + longitude);
             }
         }
+
         int lastRing = firstRing + (latitudeSegments - 2) * longitudeSegments;
+
         for (int longitude = 0; longitude < longitudeSegments; longitude++) {
             int next = (longitude + 1) % longitudeSegments;
             edgeIndices.add(lastRing + longitude);

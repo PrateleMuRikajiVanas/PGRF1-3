@@ -16,6 +16,7 @@ public final class CameraController extends MouseAdapter {
     private Camera camera;
     private Point lastPosition;
     private final Canvas canvas;
+
     private final Runnable onCameraChanged;
     private final double near;
     private final double far;
@@ -50,7 +51,7 @@ public final class CameraController extends MouseAdapter {
         }
         return true;
     }
-
+//zakladni orientace kamery
     public void reset() {
         camera = new Camera(new Vec3D(-2.0, 0.0, 0.0), 0.0, 0.0, 1.0, true);
     }

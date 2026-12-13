@@ -23,6 +23,7 @@ public final class Cylinder extends Solid {
         );
 
         IndexBuffer edges = new IndexBuffer();
+
         int[] bottom = new int[12];
         int[] top = new int[12];
         for (int i = 0; i < 6; i++) {
