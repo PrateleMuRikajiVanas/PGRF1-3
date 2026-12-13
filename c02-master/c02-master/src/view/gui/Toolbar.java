@@ -27,6 +27,7 @@ public final class Toolbar extends JPanel {
     private final CheckBox arrowCheckBox;
     private final CheckBox axesCheckBox;
     private final CheckBox projectionCheckBox;
+    private final CheckBox animationCheckBox;
     private final JPopupMenu shapesPopup;
     private final JPanel shapeOptionsPanel = new JPanel();
     private final Map<String, CheckBox> shapeOptions = new LinkedHashMap<>();
@@ -69,6 +70,9 @@ public final class Toolbar extends JPanel {
         projectionCheckBox.setSelected(true);
         projectionCheckBox.setToolTipText("Přepnout perspektivní a ortogonální projekci");
         controls.add(projectionCheckBox);
+        animationCheckBox = new CheckBox("Rotace");
+        animationCheckBox.setToolTipText("Plynule otáčet zobrazovaná tělesa kolem osy Y");
+        controls.add(animationCheckBox);
         add(controls, BorderLayout.WEST);
 
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 4, 0));
@@ -132,6 +136,10 @@ public final class Toolbar extends JPanel {
 
     public CheckBox getProjectionCheckBox() {
         return projectionCheckBox;
+    }
+
+    public CheckBox getAnimationCheckBox() {
+        return animationCheckBox;
     }
 
     public CheckBox getArrowCheckBox() {

@@ -28,6 +28,7 @@ import java.util.Map;
 
 import javax.swing.AbstractAction;
 import javax.swing.SwingUtilities;
+import javax.swing.Timer;
 import javax.swing.event.PopupMenuEvent;
 import javax.swing.event.PopupMenuListener;
 
@@ -36,7 +37,7 @@ import static javax.swing.KeyStroke.getKeyStroke;
 
 public class Controller {
 
-    private static final String PYRAMID_OPTION = "Jehlan (1. skupina)";
+
 
     private final Arrow arrow;
     private final Cube testCube;
@@ -56,6 +57,7 @@ public class Controller {
     private final Curve fergusonCurve;
     private final Curve bezierCurve;
     private final Curve coonsCurve;
+    private final Timer animationTimer;
 
     public Controller(Canvas canvas, Toolbar toolbar) {
         this.canvas = canvas;
@@ -80,9 +82,9 @@ public class Controller {
         shapes.put("Tetraedr", tetrahedron);
         shapes.put("Válec", cylinder);
         shapes.put("Koule", sphere);
-        shapes.put(PYRAMID_OPTION, pyramid);
-        shapes.put("Kužel (2. skupina)", cone);
-        shapes.put("Torus (3. skupina)", torus);
+        shapes.put("Jehlan", pyramid);
+        shapes.put("Kužel", cone);
+        shapes.put("Torus", torus);
         for (String name : shapes.keySet()) {
             toolbar.registerShapeOption(name);
             toolbar.getShapeOptions().get(name).setSelected(true);
@@ -109,6 +111,7 @@ public class Controller {
             base3
         });
         this.coonsCurve = new Curve(Cubic.COONS, coonsControlPoints(base2, base0));
+        this.animationTimer = new Timer(30, _ -> animateBodies());
     }
 
     public void init() {
@@ -124,6 +127,13 @@ public class Controller {
         toolbar.getArrowCheckBox().addActionListener(_ -> render());
         toolbar.getResetButton().addActionListener(_ -> resetScene());
         toolbar.getShapesButton().addActionListener(_ -> showShapesMenu());
+        toolbar.getAnimationCheckBox().addActionListener(_ -> {
+            if (toolbar.getAnimationCheckBox().isSelected()) {
+                animationTimer.start();
+            } else {
+                animationTimer.stop();
+            }
+        });
         for (String name : shapes.keySet()) {
             toolbar.getShapeOptions().get(name).addActionListener(_ -> render());
         }
@@ -214,7 +224,7 @@ public class Controller {
             }
         }
 
-        if (toolbar.getShapeOptions().get(PYRAMID_OPTION).isSelected()) {
+        if (toolbar.getShapeOptions().get("Jehlan").isSelected()) {
             meshRenderer.renderTransformed(fergusonCurve, pyramid.getModelMatrix(), camera, projection, Color.cyan.getRGB());
             meshRenderer.renderTransformed(bezierCurve, pyramid.getModelMatrix(), camera, projection, Color.magenta.getRGB());
             meshRenderer.renderTransformed(coonsCurve, pyramid.getModelMatrix(), camera, projection, Color.orange.getRGB());
@@ -227,6 +237,16 @@ public class Controller {
             meshRenderer.renderLine(new Point3D(0.0, 0.0, -1.1), new Point3D(0.0, 0.0, 1.1), camera, projection, Color.blue.getRGB());
         }
         canvas.repaint();
+    }
+
+    private void animateBodies() {
+        Mat4 rotation = new Mat4RotY(Math.toRadians(2.0));
+        for (Map.Entry<String, Solid> entry : shapes.entrySet()) {
+            if (toolbar.getShapeOptions().get(entry.getKey()).isSelected()) {
+                entry.getValue().applyModelTransform(rotation);
+            }
+        }
+        render();
     }
 
     private void renderSolid(Solid solid, Camera camera, Mat4 projection) {
@@ -360,6 +380,8 @@ public class Controller {
     }
 
     private void resetScene() {
+        animationTimer.stop();
+        toolbar.getAnimationCheckBox().setSelected(false);
         toolbar.getAxesCheckBox().setSelected(false);
         toolbar.getArrowCheckBox().setSelected(true);
         for (String name : shapes.keySet()) {
