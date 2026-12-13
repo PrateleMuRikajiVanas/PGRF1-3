@@ -424,14 +424,14 @@ public class Controller {
             new Point3D(
                 2.0 * start.getX() - end.getX(),
                 2.0 * start.getY() - end.getY(),
-                2.0 * start.getZ() - end.getZ()
+                0.40
             ),
-            start,
-            end,
+            new Point3D(start.getX(), start.getY(), 0.40),
+            new Point3D(end.getX(), end.getY(), 0.40),
             new Point3D(
                 2.0 * end.getX() - start.getX(),
                 2.0 * end.getY() - start.getY(),
-                2.0 * end.getZ() - start.getZ()
+                0.40
             )
         };
     }
